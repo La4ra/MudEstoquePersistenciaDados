@@ -1,4 +1,4 @@
-﻿// Tabela Estoques: saldo de um produto (1:1)
+// Tabela Estoques: saldo de um produto (1:1)
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
@@ -12,6 +12,8 @@ public class Estoque
 
     public int QuantidadeAtual { get; set; }
     public int EstoqueMinimo { get; set; }
+
+    [Column("EstoqeuMaximo")]
     public int EstoqueMaximo { get; set; } = 9999;
     [MaxLength(100)]
     public string? Localizacao { get; set; }

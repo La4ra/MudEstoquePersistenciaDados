@@ -1,10 +1,37 @@
-﻿
-<MudNavMenu>
-    <MudNavLink Href="" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.Home">Home</MudNavLink>
-    <MudNavLink Href="counter" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.Add">Counter</MudNavLink>
-    
-    <MudNavLink Href="weather" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.List">Weather</MudNavLink>
+<MudNavMenu Rounded="true" Margin="Margin.Dense" Color="Color.Primary" Class="pa-2">
+    <MudNavLink Href="" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.Dashboard">
+        Dashboard
+    </MudNavLink>
 
+    <MudNavGroup Title="Cadastros" Icon="@Icons.Material.Filled.FolderShared" Expanded="true">
+        <MudNavLink Href="categorias" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.Category">
+            Categorias
+        </MudNavLink>
+        <MudNavLink Href="fornecedores" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.LocalShipping">
+            Fornecedores
+        </MudNavLink>
+        <MudNavLink Href="produtos" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.Inventory">
+            Produtos
+        </MudNavLink>
+    </MudNavGroup>
+
+    <MudNavGroup Title="Estoque & Movimentação" Icon="@Icons.Material.Filled.SwapHoriz" Expanded="true">
+        <MudNavLink Href="estoque/saldos" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.Analytics">
+            Saldos em Estoque
+        </MudNavLink>
+        <MudNavLink Href="estoque/movimentacoes" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.SyncAlt">
+            Movimentações
+        </MudNavLink>
+    </MudNavGroup>
+
+    <MudDivider Class="my-2" />
+
+    <MudNavGroup Title="Exemplos" Icon="@Icons.Material.Filled.Code" Expanded="false">
+        <MudNavLink Href="counter" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.Add">
+            Counter
+        </MudNavLink>
+        <MudNavLink Href="weather" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.Cloud">
+            Weather
+        </MudNavLink>
+    </MudNavGroup>
 </MudNavMenu>
-
-

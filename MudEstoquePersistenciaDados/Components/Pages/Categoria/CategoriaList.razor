@@ -1,0 +1,203 @@
+@page "/categorias"
+@rendermode InteractiveServer
+
+@inject ICategoriaService CategoriaService
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+
+<PageTitle>Categorias</PageTitle>
+
+<MudContainer MaxWidth="MaxWidth.ExtraLarge" Class="mt-4">
+    <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center" Class="mb-4">
+        <div>
+            <MudText Typo="Typo.h5">Cadastro de Categorias</MudText>
+            <MudText Typo="Typo.body2" Color="Color.Secondary">Gerencie as categorias de produtos do estoque</MudText>
+        </div>
+        <MudButton Variant="Variant.Filled"
+                   Color="Color.Primary"
+                   StartIcon="@Icons.Material.Filled.Add"
+                   OnClick="AbrirDialogNovo">
+            Nova Categoria
+        </MudButton>
+    </MudStack>
+
+    <MudTable Items="@_categorias"
+              Dense="true"
+              Hover="true"
+              Bordered="true"
+              Striped="true"
+              Loading="@_carregando"
+              LoadingProgressColor="Color.Info"
+              Filter="new Func<Categoria, bool>(Filtrar)"
+              Elevation="2">
+        <ToolBarContent>
+            <MudText Typo="Typo.h6">Categorias</MudText>
+            <MudSpacer />
+            <MudTextField @bind-Value="_busca"
+                          Placeholder="Pesquisar por nome ou descrição..."
+                          Adornment="Adornment.Start"
+                          AdornmentIcon="@Icons.Material.Filled.Search"
+                          IconSize="Size.Medium"
+                          Class="mt-0"
+                          Clearable="true" />
+        </ToolBarContent>
+        <HeaderContent>
+            <MudTh><MudTableSortLabel SortBy="new Func<Categoria, object>(x => x.Id)">Id</MudTableSortLabel></MudTh>
+            <MudTh><MudTableSortLabel SortBy="new Func<Categoria, object>(x => x.Nome)">Nome</MudTableSortLabel></MudTh>
+            <MudTh>Descrição</MudTh>
+            <MudTh Style="text-align: center;">Status</MudTh>
+            <MudTh Style="text-align: center; width: 140px;">Ações</MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd DataLabel="Id">@context.Id</MudTd>
+            <MudTd DataLabel="Nome">@context.Nome</MudTd>
+            <MudTd DataLabel="Descrição">@(string.IsNullOrWhiteSpace(context.Descricao) ? "-" : context.Descricao)</MudTd>
+            <MudTd DataLabel="Status" Style="text-align: center;">
+                @if (context.Ativo)
+                {
+                    <MudChip T="string" Color="Color.Success" Size="Size.Small" Variant="Variant.Filled">Ativo</MudChip>
+                }
+                else
+                {
+                    <MudChip T="string" Color="Color.Default" Size="Size.Small" Variant="Variant.Outlined">Inativo</MudChip>
+                }
+            </MudTd>
+            <MudTd DataLabel="Ações" Style="text-align: center;">
+                <MudTooltip Text="Editar">
+                    <MudIconButton Icon="@Icons.Material.Filled.Edit"
+                                   Color="Color.Primary"
+                                   Size="Size.Small"
+                                   OnClick="@(() => AbrirDialogEditar(context))" />
+                </MudTooltip>
+                <MudTooltip Text="Excluir">
+                    <MudIconButton Icon="@Icons.Material.Filled.Delete"
+                                   Color="Color.Error"
+                                   Size="Size.Small"
+                                   OnClick="@(() => ConfirmarExclusao(context))" />
+                </MudTooltip>
+            </MudTd>
+        </RowTemplate>
+        <NoRecordsContent>
+            <MudText Align="Align.Center" Class="pa-4">Nenhuma categoria encontrada.</MudText>
+        </NoRecordsContent>
+        <LoadingContent>
+            <MudText Align="Align.Center" Class="pa-4">Carregando categorias...</MudText>
+        </LoadingContent>
+        <PagerContent>
+            <MudTablePager RowsPerPageString="Linhas por página:" InfoFormat="{first_item}-{last_item} de {all_items}" />
+        </PagerContent>
+    </MudTable>
+</MudContainer>
+
+@code {
+    private List<Categoria> _categorias = [];
+    private bool _carregando = true;
+    private string _busca = string.Empty;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await CarregarCategorias();
+    }
+
+    private async Task CarregarCategorias()
+    {
+        _carregando = true;
+        try
+        {
+            var resultado = await CategoriaService.ListarTodosAsync();
+            _categorias = resultado.ToList();
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Erro ao carregar categorias: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            _carregando = false;
+        }
+    }
+
+    private bool Filtrar(Categoria categoria)
+    {
+        if (string.IsNullOrWhiteSpace(_busca))
+            return true;
+
+        if (categoria.Nome.Contains(_busca, StringComparison.OrdinalIgnoreCase))
+            return true;
+
+        if (!string.IsNullOrWhiteSpace(categoria.Descricao) &&
+            categoria.Descricao.Contains(_busca, StringComparison.OrdinalIgnoreCase))
+            return true;
+
+        return false;
+    }
+
+    private async Task AbrirDialogNovo()
+    {
+        var parametros = new DialogParameters<CategoriaDialog>
+        {
+            { x => x.Categoria, new CategoriaViewModel() }
+        };
+
+        var opcoes = new DialogOptions { CloseButton = true, MaxWidth = MaxWidth.Small, FullWidth = true };
+        var dialog = await DialogService.ShowAsync<CategoriaDialog>("Nova Categoria", parametros, opcoes);
+        var resultado = await dialog.Result;
+
+        if (resultado is { Canceled: false })
+        {
+            await CarregarCategorias();
+        }
+    }
+
+    private async Task AbrirDialogEditar(Categoria categoria)
+    {
+        var parametros = new DialogParameters<CategoriaDialog>
+        {
+            { x => x.Categoria, CategoriaViewModel.DaEntidade(categoria) }
+        };
+
+        var opcoes = new DialogOptions { CloseButton = true, MaxWidth = MaxWidth.Small, FullWidth = true };
+        var dialog = await DialogService.ShowAsync<CategoriaDialog>("Editar Categoria", parametros, opcoes);
+        var resultado = await dialog.Result;
+
+        if (resultado is { Canceled: false })
+        {
+            await CarregarCategorias();
+        }
+    }
+
+    private async Task ConfirmarExclusao(Categoria categoria)
+    {
+        bool? confirmado = await DialogService.ShowMessageBoxAsync(
+            "Confirmar Exclusão",
+            $"Deseja realmente excluir a categoria \"{categoria.Nome}\"?",
+            yesText: "Excluir",
+            cancelText: "Cancelar"
+        );
+
+        if (confirmado == true)
+        {
+            try
+            {
+                bool excluiu = await CategoriaService.ExcluirAsync(categoria.Id);
+                if (excluiu)
+                {
+                    Snackbar.Add("Categoria excluída com sucesso!", Severity.Success);
+                    await CarregarCategorias();
+                }
+                else
+                {
+                    Snackbar.Add("Categoria não encontrada para exclusão.", Severity.Warning);
+                }
+            }
+            catch (InvalidOperationException ex)
+            {
+                Snackbar.Add(ex.Message, Severity.Warning);
+            }
+            catch (Exception ex)
+            {
+                Snackbar.Add($"Erro inesperado ao excluir categoria: {ex.Message}", Severity.Error);
+            }
+        }
+    }
+}

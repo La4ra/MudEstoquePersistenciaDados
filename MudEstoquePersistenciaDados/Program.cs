@@ -20,11 +20,6 @@ builder.Services.AddScoped<IProdutoService, ProdutoService>();
 // Add MudBlazor services
 builder.Services.AddMudServices();
 
-// Registro dos serviços de domínio (interface → implementação)
-builder.Services.AddScoped<ICategoriaService, CategoriaService>();
-builder.Services.AddScoped<IFornecedorService, FornecedorService>();
-builder.Services.AddScoped<IProdutoService, ProdutoService>();
-
 // Add services to the container.
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();

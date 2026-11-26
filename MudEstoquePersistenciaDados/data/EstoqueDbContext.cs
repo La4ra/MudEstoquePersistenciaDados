@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using MudEstoquePersistenciaDados.Models;
 
 namespace MudEstoquePersistenciaDados.data
@@ -17,6 +17,15 @@ namespace MudEstoquePersistenciaDados.data
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
+            // Mapeamento de colunas com nomes divergentes no banco de dados existente
+            modelBuilder.Entity<Categoria>()
+                .Property(c => c.Ativo)
+                .HasColumnName("Ativa");
+
+            modelBuilder.Entity<Estoque>()
+                .Property(e => e.EstoqueMaximo)
+                .HasColumnName("EstoqeuMaximo");
+
             var produto = modelBuilder.Entity<Produto>();
 
             // Produto 1:1 Estoque, com cascata (igual ao script)

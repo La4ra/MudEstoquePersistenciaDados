@@ -1,59 +1,361 @@
-﻿@page "/"
+@page "/"
+@rendermode InteractiveServer
 
-<PageTitle>Home</PageTitle>
+@using Microsoft.EntityFrameworkCore
+@using MudEstoquePersistenciaDados.data
+@using MudEstoquePersistenciaDados.Models.Enum
 
-<MudText Typo="Typo.h3" GutterBottom="true">Hello, world!</MudText>
-<MudText Class="mb-8">Welcome to your new app, powered by MudBlazor and the .NET 10 Template!</MudText>
+@inject IDbContextFactory<EstoqueDbContext> DbFactory
+@inject ISnackbar Snackbar
 
-<MudAlert Severity="Severity.Normal" ContentAlignment="HorizontalAlignment.Start">
-    You can find documentation and examples on our website here:
-    <MudLink Href="https://mudblazor.com" Target="_blank" Typo="Typo.body2" Color="Color.Primary">
-        <b>www.mudblazor.com</b>
-    </MudLink>
-</MudAlert>
+<PageTitle>Dashboard - MudEstoque</PageTitle>
 
-<br />
-<MudText Typo="Typo.h5" GutterBottom="true">Interactivity in this Template</MudText>
-<br />
-<MudText Typo="Typo.body2">
-    When you opt for the "Global" Interactivity Location, <br />
-    the render modes are defined in App.razor and consequently apply to all child components.<br />
-    In this case, providers are globally set in the MainLayout.<br />
-    <br />
-    On the other hand, if you choose the "Per page/component" Interactivity Location,<br />
-    it is necessary to include the <br />
-    <br />
-    &lt;MudPopoverProvider /&gt; <br />
-    &lt;MudDialogProvider /&gt; <br />
-    &lt;MudSnackbarProvider /&gt; <br />
-    <br />
-    components on every interactive page.<br />
-    <br />
-    If a render mode is not specified for a page, it defaults to Server-Side Rendering (SSR),<br />
-    similar to this page. While MudBlazor allows pages to be rendered in SSR,<br />
-    please note that interactive features, such as buttons and dropdown menus, will not be functional.
-</MudText>
+<MudContainer MaxWidth="MaxWidth.ExtraLarge" Class="mt-2 mb-6">
+    <!-- Cabeçalho do Dashboard -->
+    <div class="d-flex flex-column flex-sm-row justify-space-between align-start align-sm-center mb-6 gap-3">
+        <div>
+            <MudText Typo="Typo.h5" Class="fw-bold" GutterBottom="false">
+                Dashboard Geral
+            </MudText>
+            <MudText Typo="Typo.body2" Color="Color.Secondary">
+                Visão consolidada de inventário, alertas de suprimentos e movimentações do estoque.
+            </MudText>
+        </div>
 
-<br />
-<MudText Typo="Typo.h5" GutterBottom="true">What's New in Blazor with the Release of .NET 10</MudText>
-<br />
+        <div class="d-flex align-center gap-2">
+            <MudButton Variant="Variant.Outlined" 
+                       Color="Color.Primary" 
+                       StartIcon="@Icons.Material.Filled.Refresh" 
+                       OnClick="CarregarDadosAsync"
+                       Disabled="_carregando">
+                @if (_carregando)
+                {
+                    <MudProgressCircular Class="ms-n1" Size="Size.Small" Indeterminate="true" />
+                    <MudText Class="ms-2">Atualizando...</MudText>
+                }
+                else
+                {
+                    <span>Atualizar Indicadores</span>
+                }
+            </MudButton>
+        </div>
+    </div>
 
-<MudText Typo="Typo.h6" GutterBottom="true">Prerendering</MudText>
-<MudText Typo="Typo.body2" GutterBottom="true">
-    If you're exploring the features of .NET 10 Blazor,<br /> you might be pleasantly surprised to learn that each page is prerendered on the server,<br /> regardless of the selected render mode.<br /><br />
-    This means that you'll need to inject all necessary services on the server,<br /> even when opting for the wasm (WebAssembly) render mode.<br /><br />
-    This prerendering functionality is crucial to ensuring that WebAssembly mode feels fast and responsive,<br /> especially when it comes to initial page load times.<br /><br />
-    For more information on how to detect prerendering and leverage the RenderContext, you can refer to the following link:
-    <MudLink Href="https://github.com/dotnet/aspnetcore/issues/51468#issuecomment-1783568121" Target="_blank" Typo="Typo.body2" Color="Color.Primary">
-        More details
-    </MudLink>
-</MudText>
+    <!-- Linha de Cards / KPIs -->
+    <MudGrid Class="mb-6">
+        <!-- KPI 1: Total de Produtos -->
+        <MudItem xs="12" sm="6" md="3">
+            <MudCard Elevation="2" Class="pa-4 rounded-lg" Style="border-left: 5px solid var(--mud-palette-primary);">
+                <div class="d-flex justify-space-between align-center">
+                    <div>
+                        <MudText Typo="Typo.caption" Color="Color.Secondary" Class="text-uppercase fw-bold">
+                            Total de Produtos
+                        </MudText>
+                        <MudText Typo="Typo.h4" Class="fw-bold mt-1">
+                            @_totalProdutos
+                        </MudText>
+                        <MudText Typo="Typo.caption" Color="Color.Success" Class="fw-bold">
+                            @_produtosAtivos ativos
+                        </MudText>
+                    </div>
+                    <MudAvatar Color="Color.Primary" Variant="Variant.Filled" Size="Size.Large">
+                        <MudIcon Icon="@Icons.Material.Filled.Inventory2" Size="Size.Medium" />
+                    </MudAvatar>
+                </div>
+            </MudCard>
+        </MudItem>
 
-<br />
-<MudText Typo="Typo.h6" GutterBottom="true">InteractiveAuto</MudText>
-<MudText Typo="Typo.body2">
-    A discussion on how to achieve this can be found here:
-    <MudLink Href="https://github.com/dotnet/aspnetcore/issues/51468#issue-1950424116" Target="_blank" Typo="Typo.body2" Color="Color.Primary">
-        More details
-    </MudLink>
-</MudText>
+        <!-- KPI 2: Valor Total em Estoque -->
+        <MudItem xs="12" sm="6" md="3">
+            <MudCard Elevation="2" Class="pa-4 rounded-lg" Style="border-left: 5px solid var(--mud-palette-success);">
+                <div class="d-flex justify-space-between align-center">
+                    <div>
+                        <MudText Typo="Typo.caption" Color="Color.Secondary" Class="text-uppercase fw-bold">
+                            Valor em Estoque
+                        </MudText>
+                        <MudText Typo="Typo.h5" Class="fw-bold mt-2" Color="Color.Success">
+                            @_valorTotalEstoque.ToString("C2")
+                        </MudText>
+                        <MudText Typo="Typo.caption" Color="Color.Secondary">
+                            Custo estimado total
+                        </MudText>
+                    </div>
+                    <MudAvatar Color="Color.Success" Variant="Variant.Filled" Size="Size.Large">
+                        <MudIcon Icon="@Icons.Material.Filled.AttachMoney" Size="Size.Medium" />
+                    </MudAvatar>
+                </div>
+            </MudCard>
+        </MudItem>
+
+        <!-- KPI 3: Itens com Estoque Baixo -->
+        <MudItem xs="12" sm="6" md="3">
+            <MudCard Elevation="2" Class="pa-4 rounded-lg" Style="border-left: 5px solid var(--mud-palette-warning);">
+                <div class="d-flex justify-space-between align-center">
+                    <div>
+                        <MudText Typo="Typo.caption" Color="Color.Secondary" Class="text-uppercase fw-bold">
+                            Estoque Crítico
+                        </MudText>
+                        <MudText Typo="Typo.h4" Class="fw-bold mt-1" Color="@(_itensBaixoEstoque > 0 ? Color.Error : Color.Warning)">
+                            @_itensBaixoEstoque
+                        </MudText>
+                        <MudText Typo="Typo.caption" Color="@(_itensBaixoEstoque > 0 ? Color.Error : Color.Secondary)">
+                            @(_itensBaixoEstoque > 0 ? "Requer reposição urgente" : "Nenhum item em falta")
+                        </MudText>
+                    </div>
+                    <MudAvatar Color="@(_itensBaixoEstoque > 0 ? Color.Error : Color.Warning)" Variant="Variant.Filled" Size="Size.Large">
+                        <MudIcon Icon="@Icons.Material.Filled.WarningAmber" Size="Size.Medium" />
+                    </MudAvatar>
+                </div>
+            </MudCard>
+        </MudItem>
+
+        <!-- KPI 4: Parceiros & Categorias -->
+        <MudItem xs="12" sm="6" md="3">
+            <MudCard Elevation="2" Class="pa-4 rounded-lg" Style="border-left: 5px solid var(--mud-palette-info);">
+                <div class="d-flex justify-space-between align-center">
+                    <div>
+                        <MudText Typo="Typo.caption" Color="Color.Secondary" Class="text-uppercase fw-bold">
+                            Fornecedores & Categorias
+                        </MudText>
+                        <MudText Typo="Typo.h4" Class="fw-bold mt-1">
+                            @_totalFornecedores <span style="font-size: 1.1rem; font-weight: normal; color: gray;">/ @_totalCategorias</span>
+                        </MudText>
+                        <MudText Typo="Typo.caption" Color="Color.Info" Class="fw-bold">
+                            Estrutura de catálogo
+                        </MudText>
+                    </div>
+                    <MudAvatar Color="Color.Info" Variant="Variant.Filled" Size="Size.Large">
+                        <MudIcon Icon="@Icons.Material.Filled.LocalShipping" Size="Size.Medium" />
+                    </MudAvatar>
+                </div>
+            </MudCard>
+        </MudItem>
+    </MudGrid>
+
+    <!-- Linha Principal: Tabela de Alertas e Painel Lateral -->
+    <MudGrid>
+        <!-- Coluna Esquerda: Itens Críticos de Estoque -->
+        <MudItem xs="12" lg="8">
+            <MudCard Elevation="2" Class="rounded-lg">
+                <MudCardHeader>
+                    <CardHeaderAvatar>
+                        <MudAvatar Color="Color.Error" Variant="Variant.Outlined" Size="Size.Small">
+                            <MudIcon Icon="@Icons.Material.Filled.PriorityHigh" Size="Size.Small" />
+                        </MudAvatar>
+                    </CardHeaderAvatar>
+                    <CardHeaderContent>
+                        <MudText Typo="Typo.subtitle1" Class="fw-bold">Produtos em Ponto de Reposição</MudText>
+                        <MudText Typo="Typo.caption" Color="Color.Secondary">Produtos cujo saldo atual está abaixo do estoque mínimo definido</MudText>
+                    </CardHeaderContent>
+                </MudCardHeader>
+                <MudCardContent Class="pa-0">
+                    @if (_produtosCriticos.Count == 0)
+                    {
+                        <div class="pa-6 text-center">
+                            <MudAlert Severity="Severity.Success" Variant="Variant.Text" Icon="@Icons.Material.Filled.CheckCircle">
+                                Excelente! Todos os produtos monitorados estão com estoque saudável.
+                            </MudAlert>
+                        </div>
+                    }
+                    else
+                    {
+                        <MudTable Items="@_produtosCriticos" Dense="true" Hover="true" Elevation="0">
+                            <HeaderContent>
+                                <MudTh>Produto</MudTh>
+                                <MudTh>Categoria</MudTh>
+                                <MudTh Style="text-align: center;">Saldo / Mínimo</MudTh>
+                                <MudTh Style="width: 150px;">Nível de Atenção</MudTh>
+                                <MudTh Style="text-align: right;">Preço Unit.</MudTh>
+                            </HeaderContent>
+                            <RowTemplate>
+                                <MudTd DataLabel="Produto" Class="fw-bold">
+                                    @context.Produto?.Nome
+                                    <br />
+                                    <MudText Typo="Typo.caption" Color="Color.Secondary">
+                                        Cód: @(context.Produto?.CodigoBarras ?? "N/A")
+                                    </MudText>
+                                </MudTd>
+                                <MudTd DataLabel="Categoria">
+                                    @(context.Produto?.Categoria?.Nome ?? "-")
+                                </MudTd>
+                                <MudTd DataLabel="Saldo / Mínimo" Style="text-align: center;">
+                                    <MudText Typo="Typo.body2" Color="Color.Error" Class="fw-bold">
+                                        @context.QuantidadeAtual un
+                                    </MudText>
+                                    <MudText Typo="Typo.caption" Color="Color.Secondary">
+                                        (Mín: @context.EstoqueMinimo)
+                                    </MudText>
+                                </MudTd>
+                                <MudTd DataLabel="Nível de Atenção">
+                                    @{
+                                        int perc = context.EstoqueMinimo > 0 ? (context.QuantidadeAtual * 100 / context.EstoqueMinimo) : 0;
+                                    }
+                                    <MudProgressLinear Color="Color.Error" Value="@perc" Max="100" Class="my-1" Rounded="true" Size="Size.Small" />
+                                    <MudText Typo="Typo.caption" Color="Color.Secondary">@perc% do mínimo</MudText>
+                                </MudTd>
+                                <MudTd DataLabel="Preço Unit." Style="text-align: right;">
+                                    @(context.Produto?.PrecoUnitario.ToString("C2") ?? "R$ 0,00")
+                                </MudTd>
+                            </RowTemplate>
+                        </MudTable>
+                    }
+                </MudCardContent>
+            </MudCard>
+        </MudItem>
+
+        <!-- Coluna Direita: Ações Rápidas & Últimas Movimentações -->
+        <MudItem xs="12" lg="4">
+            <MudStack Spacing="4">
+                <!-- Card de Ações Rápidas -->
+                <MudCard Elevation="2" Class="rounded-lg">
+                    <MudCardHeader>
+                        <CardHeaderContent>
+                            <MudText Typo="Typo.subtitle1" Class="fw-bold">Ações Rápidas</MudText>
+                        </CardHeaderContent>
+                    </MudCardHeader>
+                    <MudCardContent Class="pt-0">
+                        <MudStack Spacing="2">
+                            <MudButton Variant="Variant.Outlined" 
+                                       Color="Color.Primary" 
+                                       StartIcon="@Icons.Material.Filled.Category" 
+                                       Href="categorias"
+                                       FullWidth="true">
+                                Gerenciar Categorias
+                            </MudButton>
+                            <MudButton Variant="Variant.Outlined" 
+                                       Color="Color.Info" 
+                                       StartIcon="@Icons.Material.Filled.LocalShipping" 
+                                       Href="fornecedores"
+                                       FullWidth="true">
+                                Gerenciar Fornecedores
+                            </MudButton>
+                            <MudButton Variant="Variant.Outlined" 
+                                       Color="Color.Success" 
+                                       StartIcon="@Icons.Material.Filled.Inventory" 
+                                       Href="produtos"
+                                       FullWidth="true">
+                                Gerenciar Produtos
+                            </MudButton>
+                        </MudStack>
+                    </MudCardContent>
+                </MudCard>
+
+                <!-- Card de Últimas Movimentações -->
+                <MudCard Elevation="2" Class="rounded-lg">
+                    <MudCardHeader>
+                        <CardHeaderContent>
+                            <MudText Typo="Typo.subtitle1" Class="fw-bold">Movimentações Recentes</MudText>
+                            <MudText Typo="Typo.caption" Color="Color.Secondary">Últimos registros de entrada e saída</MudText>
+                        </CardHeaderContent>
+                    </MudCardHeader>
+                    <MudCardContent Class="pa-0">
+                        @if (_ultimasMovimentacoes.Count == 0)
+                        {
+                            <div class="pa-4 text-center">
+                                <MudText Typo="Typo.caption" Color="Color.Secondary">
+                                    Nenhuma movimentação registrada recentemente.
+                                </MudText>
+                            </div>
+                        }
+                        else
+                        {
+                            <MudList T="string" Dense="true">
+                                @foreach (var mov in _ultimasMovimentacoes)
+                                {
+                                    bool isEntrada = mov.TipoMovimentacao == TipoMovimentacao.Entrada;
+                                    <MudListItem Icon="@(isEntrada ? Icons.Material.Filled.ArrowDownward : Icons.Material.Filled.ArrowUpward)"
+                                                 IconColor="@(isEntrada ? Color.Success : Color.Error)">
+                                        <div class="d-flex justify-space-between align-center">
+                                            <div>
+                                                <MudText Typo="Typo.body2" Class="fw-bold">
+                                                    @(mov.Produto?.Nome ?? "Produto")
+                                                </MudText>
+                                                <MudText Typo="Typo.caption" Color="Color.Secondary">
+                                                    @mov.DataMovimentacao.ToString("dd/MM/yyyy HH:mm")
+                                                </MudText>
+                                            </div>
+                                            <MudChip T="string" 
+                                                     Color="@(isEntrada ? Color.Success : Color.Error)" 
+                                                     Size="Size.Small" 
+                                                     Variant="Variant.Outlined">
+                                                @(isEntrada ? "+" : "-")@mov.Quantidade un
+                                            </MudChip>
+                                        </div>
+                                    </MudListItem>
+                                }
+                            </MudList>
+                        }
+                    </MudCardContent>
+                </MudCard>
+            </MudStack>
+        </MudItem>
+    </MudGrid>
+</MudContainer>
+
+@code {
+    private bool _carregando = true;
+
+    private int _totalProdutos;
+    private int _produtosAtivos;
+    private decimal _valorTotalEstoque;
+    private int _itensBaixoEstoque;
+    private int _totalCategorias;
+    private int _totalFornecedores;
+
+    private List<Estoque> _produtosCriticos = [];
+    private List<MovimentacaoEstoque> _ultimasMovimentacoes = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        await CarregarDadosAsync();
+    }
+
+    private async Task CarregarDadosAsync()
+    {
+        _carregando = true;
+        try
+        {
+            await using var contexto = await DbFactory.CreateDbContextAsync();
+
+            _totalProdutos = await contexto.Produtos.CountAsync();
+            _produtosAtivos = await contexto.Produtos.CountAsync(p => p.Ativo);
+            _totalCategorias = await contexto.Categorias.CountAsync();
+            _totalFornecedores = await contexto.Fornecedores.CountAsync();
+
+            // Produtos com estoque baixo (QuantidadeAtual < EstoqueMinimo)
+            _produtosCriticos = await contexto.Estoques
+                .Include(e => e.Produto)
+                .ThenInclude(p => p!.Categoria)
+                .Where(e => e.QuantidadeAtual < e.EstoqueMinimo)
+                .OrderBy(e => e.QuantidadeAtual)
+                .Take(5)
+                .ToListAsync();
+
+            _itensBaixoEstoque = await contexto.Estoques.CountAsync(e => e.QuantidadeAtual < e.EstoqueMinimo);
+
+            // Valor total em estoque (Soma de QuantidadeAtual * PrecoUnitario)
+            var saldos = await contexto.Estoques
+                .Include(e => e.Produto)
+                .Where(e => e.Produto != null)
+                .Select(e => new { e.QuantidadeAtual, Preco = e.Produto!.PrecoUnitario })
+                .ToListAsync();
+
+            _valorTotalEstoque = saldos.Sum(s => s.QuantidadeAtual * s.Preco);
+
+            // Últimas movimentações registradas
+            _ultimasMovimentacoes = await contexto.Movimentacoes
+                .Include(m => m.Produto)
+                .OrderByDescending(m => m.DataMovimentacao)
+                .Take(5)
+                .ToListAsync();
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Aviso ao carregar dados do banco: {ex.Message}", Severity.Warning);
+        }
+        finally
+        {
+            _carregando = false;
+        }
+    }
+}

@@ -1,28 +1,105 @@
-﻿@inherits LayoutComponentBase
+@inherits LayoutComponentBase
 
 <MudThemeProvider Theme="@_theme" IsDarkMode="_isDarkMode" />
+<MudPopoverProvider />
+<MudDialogProvider />
+<MudSnackbarProvider />
+
 <MudLayout>
-    <MudAppBar Elevation="1">
-        <MudText Typo="Typo.h5" Class="ml-3">Application</MudText>
+    <!-- AppBar Superior -->
+    <MudAppBar Elevation="1" Dense="false" Class="px-4">
+        <MudIconButton Icon="@Icons.Material.Filled.Menu" 
+                       Color="Color.Inherit" 
+                       Edge="Edge.Start" 
+                       OnClick="DrawerToggle" 
+                       Class="mr-2" 
+                       aria-label="Abrir ou fechar menu" />
+
+        <!-- Logo e Título do Sistema -->
+        <div class="d-flex align-center">
+            <MudIcon Icon="@Icons.Material.Filled.Inventory2" Color="Color.Primary" Size="Size.Medium" Class="mr-2" />
+            <MudText Typo="Typo.h6" Class="fw-bold d-none d-sm-flex" Style="letter-spacing: -0.5px;">
+                MudEstoque
+            </MudText>
+            <MudChip T="string" Size="Size.Small" Color="Color.Primary" Variant="Variant.Outlined" Class="ml-2 d-none d-md-flex">
+                v1.0
+            </MudChip>
+        </div>
+
+        <MudSpacer />
+
+        <!-- Botões de Ação na Barra Superior -->
+        <MudTooltip Text="Alternar Modo Claro / Escuro">
+            <MudIconButton Icon="@DarkLightModeButtonIcon" 
+                           Color="Color.Inherit" 
+                           OnClick="DarkModeToggle" 
+                           aria-label="Alternar tema" />
+        </MudTooltip>
+
+        <MudTooltip Text="Repositório no GitHub">
+            <MudIconButton Icon="@Icons.Custom.Brands.GitHub" 
+                           Color="Color.Inherit" 
+                           Href="https://github.com/La4ra/MudEstoquePersistenciaDados" 
+                           Target="_blank" 
+                           aria-label="Abrir GitHub" />
+        </MudTooltip>
+
+        <!-- Identificação do Usuário / Perfil -->
+        <MudDivider Vertical="true" FlexItem="true" Class="mx-2 my-2" />
+        <div class="d-flex align-center gap-2 pl-1">
+            <MudAvatar Color="Color.Primary" Size="Size.Small" Variant="Variant.Filled">
+                AD
+            </MudAvatar>
+            <div class="d-none d-lg-flex flex-column" style="line-height: 1.1;">
+                <MudText Typo="Typo.caption" Class="fw-bold">Administrador</MudText>
+                <MudText Typo="Typo.caption" Color="Color.Secondary" Style="font-size: 0.72rem;">admin@estoque.com</MudText>
+            </div>
+        </div>
     </MudAppBar>
-    <MudDrawer id="nav-drawer" @bind-Open="_drawerOpen" ClipMode="DrawerClipMode.Always" Elevation="2">
+
+    <!-- Drawer Lateral Recolhível -->
+    <MudDrawer id="nav-drawer" 
+               @bind-Open="_drawerOpen" 
+               ClipMode="DrawerClipMode.Always" 
+               Elevation="2" 
+               Variant="DrawerVariant.Responsive" 
+               Breakpoint="Breakpoint.Md">
+        <div class="pa-4 d-flex align-center gap-3">
+            <MudAvatar Color="Color.Primary" Variant="Variant.Outlined" Size="Size.Medium">
+                <MudIcon Icon="@Icons.Material.Filled.Warehouse" Size="Size.Small" Color="Color.Primary" />
+            </MudAvatar>
+            <div style="line-height: 1.2;">
+                <MudText Typo="Typo.subtitle2" Class="fw-bold">Gestão Integrada</MudText>
+                <MudText Typo="Typo.caption" Color="Color.Secondary">Persistência & WMS</MudText>
+            </div>
+        </div>
+        <MudDivider Class="mb-2" />
+
         <NavMenu />
+
+        <MudSpacer />
+        <div class="pa-4 d-flex flex-column align-center">
+            <MudDivider Class="mb-3" Style="width: 100%;" />
+            <MudText Typo="Typo.caption" Color="Color.Secondary">MudEstoque &copy; 2026</MudText>
+            <MudText Typo="Typo.caption" Color="Color.Secondary" Style="font-size: 0.65rem;">.NET 10 &bull; MudBlazor</MudText>
+        </div>
     </MudDrawer>
-    <MudMainContent Class="pt-16 pa-4">
+
+    <!-- Conteúdo Central -->
+    <MudMainContent Class="pa-4 pa-md-6" Style="min-height: 100vh;">
         @Body
     </MudMainContent>
 </MudLayout>
 
-
 <div id="blazor-error-ui" data-nosnippet>
-    An unhandled error has occurred.
-    <a href="." class="reload">Reload</a>
+    Ocorreu um erro inesperado no aplicativo.
+    <a href="." class="reload">Recarregar</a>
     <span class="dismiss">🗙</span>
 </div>
 
 @code {
     private bool _drawerOpen = true;
-    private bool _isDarkMode = true;
+    private bool _isDarkMode = false;
     private MudTheme? _theme = null;
 
     protected override void OnInitialized()
@@ -34,6 +111,10 @@
             PaletteLight = _lightPalette,
             PaletteDark = _darkPalette,
             LayoutProperties = new LayoutProperties()
+            {
+                DefaultBorderRadius = "8px",
+                AppbarHeight = "64px"
+            }
         };
     }
 
@@ -47,50 +128,51 @@
         _isDarkMode = !_isDarkMode;
     }
 
+    // Paleta de Cores Modo Claro (Clean, elegante, focado em legibilidade corporativa)
     private readonly PaletteLight _lightPalette = new()
     {
-        Black = "#110e2d",
-        AppbarText = "#424242",
-        AppbarBackground = "rgba(255,255,255,0.8)",
-        DrawerBackground = "#ffffff",
-        GrayLight = "#e8e8e8",
-        GrayLighter = "#f9f9f9",
+        Primary = "#1E40AF",               // Azul Real corporativo
+        Secondary = "#475569",             // Ardósia moderno
+        AppbarBackground = "#FFFFFF",
+        AppbarText = "#0F172A",
+        Background = "#F8FAFC",            // Cinza claro suave
+        Surface = "#FFFFFF",
+        DrawerBackground = "#FFFFFF",
+        DrawerText = "#334155",
+        DrawerIcon = "#64748B",
+        Success = "#10B981",               // Esmeralda
+        Warning = "#F59E0B",               // Âmbar
+        Error = "#EF4444",                 // Vermelho alerta
+        Info = "#0284C7",                  // Azul claro informativo
+        Divider = "#E2E8F0",
+        LinesDefault = "#E2E8F0",
+        TableLines = "#F1F5F9"
     };
 
+    // Paleta de Cores Modo Escuro (Sofisticado, contraste balanceado para longas sessões de trabalho)
     private readonly PaletteDark _darkPalette = new()
     {
-        Primary = "#7e6fff",
-        Surface = "#1e1e2d",
-        Background = "#1a1a27",
-        BackgroundGray = "#151521",
-        AppbarText = "#92929f",
-        AppbarBackground = "rgba(26,26,39,0.8)",
-        DrawerBackground = "#1a1a27",
-        ActionDefault = "#74718e",
-        ActionDisabled = "#9999994d",
-        ActionDisabledBackground = "#605f6d4d",
-        TextPrimary = "#b2b0bf",
-        TextSecondary = "#92929f",
-        TextDisabled = "#ffffff33",
-        DrawerIcon = "#92929f",
-        DrawerText = "#92929f",
-        GrayLight = "#2a2833",
-        GrayLighter = "#1e1e2d",
-        Info = "#4a86ff",
-        Success = "#3dcb6c",
-        Warning = "#ffb545",
-        Error = "#ff3f5f",
-        LinesDefault = "#33323e",
-        TableLines = "#33323e",
-        Divider = "#292838",
-        OverlayLight = "#1e1e2d80",
+        Primary = "#3B82F6",               // Azul vívido legível
+        Secondary = "#94A3B8",
+        AppbarBackground = "#0F172A",      // Azul petróleo profundo
+        AppbarText = "#F8FAFC",
+        Background = "#0B1120",            // Fundo escuro profundo
+        Surface = "#1E293B",               // Cartões e superfícies contrastadas
+        DrawerBackground = "#0F172A",
+        DrawerText = "#CBD5E1",
+        DrawerIcon = "#94A3B8",
+        Success = "#34D399",
+        Warning = "#FBBF24",
+        Error = "#F87171",
+        Info = "#38BDF8",
+        Divider = "#334155",
+        LinesDefault = "#334155",
+        TableLines = "#1E293B"
     };
 
     public string DarkLightModeButtonIcon => _isDarkMode switch
     {
-        true => Icons.Material.Rounded.AutoMode,
-        false => Icons.Material.Outlined.DarkMode,
+        true => Icons.Material.Filled.LightMode,
+        false => Icons.Material.Filled.DarkMode,
     };
 }
-
-
